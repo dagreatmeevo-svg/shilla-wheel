@@ -976,6 +976,10 @@ a {
   cursor: pointer;
 }
 
+.wheel-frame.is-spent {
+  cursor: default;
+}
+
 .wheel-frame.is-dragging {
   cursor: grabbing;
 }

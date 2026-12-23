@@ -109,6 +109,7 @@
     step: 1, // 1 = gate, 2 = unlocked/ready, 3 = result
     username: '',
     unlocked: false,
+    hasSpun: false,
     spinning: false,
     rotation: 0,
     activePreviewIdx: 0,
@@ -458,7 +459,7 @@
         if (state.spinning) return;
         previewPrize(i, 'معاينة الجائزة');
         // Gently rotate preview wheel slightly toward selected prize only if not yet spun
-        if (state.step !== 3 && typeof gsap !== 'undefined') {
+        if (!state.hasSpun && state.step !== 3 && typeof gsap !== 'undefined') {
           const targetAngle = -i * SLICE_DEG;
           gsap.to(el.wheelRotor, {
             rotation: `${targetAngle}_short`,
@@ -752,8 +753,51 @@
     );
   }
 
+  function writeSavedSpin(record) {
+    const serialized = JSON.stringify(record);
+    try {
+      localStorage.setItem(CONFIG.storageKey, serialized);
+    } catch {}
+    try {
+      const encoded = encodeURIComponent(serialized);
+      document.cookie = `${CONFIG.storageKey}=${encoded}; max-age=${60 * 60 * 24 * 365}; path=/; SameSite=Lax`;
+    } catch {}
+  }
+
+  function readSavedSpin() {
+    try {
+      const raw = localStorage.getItem(CONFIG.storageKey);
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    try {
+      const match = document.cookie
+        .split('; ')
+        .find((row) => row.startsWith(`${CONFIG.storageKey}=`));
+      if (match) {
+        const val = decodeURIComponent(match.split('=').slice(1).join('='));
+        return JSON.parse(val);
+      }
+    } catch {}
+    return null;
+  }
+
+  function clearSavedSpin() {
+    try {
+      localStorage.removeItem(CONFIG.storageKey);
+    } catch {}
+    try {
+      document.cookie = `${CONFIG.storageKey}=; max-age=0; path=/; SameSite=Lax`;
+    } catch {}
+  }
+
   function spinWheel(extraTurns = 0) {
     if (state.spinning) return;
+
+    // Strictly enforce one single turn per user/device
+    if (state.hasSpun || state.step === 3) {
+      showToast('لديك فرصة واحدة فقط — تم حفظ جائزتك بالفعل');
+      return;
+    }
 
     // Locked feedback: shake wheel & guide user to unlock input
     if (!state.unlocked) {
@@ -770,13 +814,25 @@
 
     ensureAudio();
     state.spinning = true;
+    state.hasSpun = true;
     el.spinBtn.disabled = true;
     el.spinBtnText.textContent = 'العجلة تدور...';
     el.changeUserBtn.disabled = true;
+    el.wheelFrame.classList.add('is-spent');
     el.liveReadout.classList.add('is-spinning');
 
     const targetIdx = pickPrizeIndex();
     const prize = PRIZES[targetIdx];
+
+    // Lock the result immediately on spin start so refreshing mid-spin cannot grant a 2nd turn
+    const lockedRecord = {
+      username: state.username,
+      prizeId: prize.id,
+      code: prize.isLoss ? '' : generateSignedCode(state.username, prize.id),
+      dateISO: new Date().toISOString(),
+    };
+    writeSavedSpin(lockedRecord);
+    sendSpinWebhook(lockedRecord, prize);
 
     // Safe jitter inside the slice (never on the boundary)
     const jitter = (Math.random() - 0.5) * (SLICE_DEG * 0.52);
@@ -821,7 +877,7 @@
         state.spinning = false;
         el.liveReadout.classList.remove('is-spinning');
         previewPrize(targetIdx, prize.isLoss ? 'النتيجة' : 'جائزتك');
-        finalizeResult(prize, false);
+        finalizeResult(prize, false, lockedRecord);
       },
     });
   }
@@ -847,7 +903,7 @@
     }
 
     el.wheelFrame.addEventListener('pointerdown', (e) => {
-      if (state.spinning || state.step === 3) return;
+      if (state.spinning || state.hasSpun || state.step === 3) return;
       if (e.target.closest('#wheelHub')) return;
       if (!state.unlocked) return;
 
@@ -1302,9 +1358,7 @@
     });
 
     el.resetSpinBtn.addEventListener('click', () => {
-      try {
-        localStorage.removeItem(CONFIG.storageKey);
-      } catch {}
+      clearSavedSpin();
       closeAdminModal();
       resetToInitialState();
     });
@@ -1362,12 +1416,14 @@
 
   function resetToInitialState() {
     state.unlocked = false;
+    state.hasSpun = false;
     state.spinning = false;
     state.username = '';
     el.igUsername.value = '';
     el.spinBtn.disabled = false;
     el.spinBtnText.textContent = 'دوّر العجلة الآن';
     el.changeUserBtn.disabled = false;
+    el.wheelFrame.classList.remove('is-spent');
     el.wheelFrame.classList.add('is-locked');
     clearGateError();
     state.rotation = 0;
@@ -1542,33 +1598,30 @@
     setupGsapInteractions();
     previewPrize(0, 'معاينة الجوائز');
 
-    // Restore prior spin if this device already played
+    // Restore prior spin if this device already played (localStorage + cookie fallback)
     let restored = false;
-    try {
-      const savedRaw = localStorage.getItem(CONFIG.storageKey);
-      if (savedRaw) {
-        const saved = JSON.parse(savedRaw);
-        const prizeIdx = PRIZES.findIndex((p) => p.id === saved.prizeId);
-        if (prizeIdx !== -1 && saved.username) {
-          restored = true;
-          state.username = saved.username;
-          state.unlocked = true;
-          const targetRot = -prizeIdx * SLICE_DEG;
-          state.rotation = targetRot;
-          if (typeof gsap !== 'undefined') {
-            gsap.set(el.wheelRotor, {
-              rotation: targetRot,
-              svgOrigin: `${CONFIG.center} ${CONFIG.center}`,
-            });
-            gsap.set(el.hubLock, { scale: 0, autoAlpha: 0 });
-          }
-          el.wheelFrame.classList.remove('is-locked');
-          previewPrize(prizeIdx, 'جائزتك السابقة');
-          finalizeResult(PRIZES[prizeIdx], true, saved);
+    const saved = readSavedSpin();
+    if (saved) {
+      const prizeIdx = PRIZES.findIndex((p) => p.id === saved.prizeId);
+      if (prizeIdx !== -1 && saved.username) {
+        restored = true;
+        state.username = saved.username;
+        state.unlocked = true;
+        state.hasSpun = true;
+        const targetRot = -prizeIdx * SLICE_DEG;
+        state.rotation = targetRot;
+        if (typeof gsap !== 'undefined') {
+          gsap.set(el.wheelRotor, {
+            rotation: targetRot,
+            svgOrigin: `${CONFIG.center} ${CONFIG.center}`,
+          });
+          gsap.set(el.hubLock, { scale: 0, autoAlpha: 0 });
         }
+        el.wheelFrame.classList.remove('is-locked');
+        el.wheelFrame.classList.add('is-spent');
+        previewPrize(prizeIdx, 'جائزتك السابقة');
+        finalizeResult(PRIZES[prizeIdx], true, saved);
       }
-    } catch {
-      // Ignore malformed localStorage
     }
 
     // ManyChat Pre-Verified Link Support (?u=username&verified=1)
