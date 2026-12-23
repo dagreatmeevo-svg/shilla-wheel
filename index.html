@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#060911" />
+  <title>عجلة الحظ | شلة كروب SHILLA GROUP</title>
+  <meta name="description" content="تابع حساب شلة كروب على إنستغرام ودوّر العجلة لفرصة ربح خدمات تصوير ومحتوى وتسويق رقمي حصرية في النجف الأشرف." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231456FF'/%3E%3Ccircle cx='18.5' cy='22' r='3.1' fill='%23ffffff'/%3E%3Ccircle cx='26.5' cy='22' r='3.1' fill='%23ffffff'/%3E%3Ccircle cx='34.5' cy='22' r='3.1' fill='%23ffffff'/%3E%3Cpath d='M46.5 16.5C41.8 25.4 33.8 33.5 17.5 39.2L20.6 46.2C27.2 43.9 32.5 41.2 36.4 38.2C34.2 44.8 35.1 51.2 40.4 54.4C44.5 56.8 49.5 55.6 52.8 52.5L48.4 47.4C46.8 48.9 44.5 49.3 43.0 48.2C40.7 46.5 41.4 41.5 44.2 35.4C46.5 30.3 49.4 25.1 52.2 20.4L46.5 16.5Z' fill='%23ffffff'/%3E%3C/svg%3E" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Ambient studio grid & interactive pointer glow -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="studio-grid"></div>
+    <div class="cursor-glow" id="cursorGlow"></div>
+  </div>
+
+  <!-- Full-viewport celebration particles -->
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+  <!-- Main App Shell -->
+  <div class="app-shell">
+    <!-- Minimalist Top Navigation -->
+    <header class="topbar">
+      <button type="button" class="brand-trigger" id="brandTrigger" aria-label="شلة كروب SHILLA GROUP">
+        <span class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="31" fill="#1456FF" />
+            <circle cx="32" cy="32" r="30.25" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
+            <circle cx="18.5" cy="21.5" r="3.1" fill="#FFFFFF" />
+            <circle cx="26.2" cy="21.5" r="3.1" fill="#FFFFFF" />
+            <circle cx="33.9" cy="21.5" r="3.1" fill="#FFFFFF" />
+            <path d="M46.2 15.8C41.4 24.8 33.4 33.0 16.8 38.8L20.1 46.0C26.7 43.7 32.1 40.9 36.1 37.8C33.8 44.5 34.8 51.0 40.2 54.2C44.4 56.6 49.5 55.4 52.8 52.2L48.4 47.0C46.7 48.6 44.4 49.0 42.9 47.9C40.5 46.1 41.2 41.1 44.1 34.9C46.4 29.8 49.4 24.5 52.1 19.7L46.2 15.8Z" fill="#FFFFFF" />
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-ar">شلة كروب</span>
+          <span class="brand-en" dir="ltr">SHILLA GROUP</span>
+        </span>
+        <span class="secret-dots" id="secretDots" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i>
+        </span>
+      </button>
+
+      <div class="topbar-meta">
+        <span class="location-tag">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
+          <span>النجف الأشرف</span>
+        </span>
+
+        <button type="button" class="icon-btn" id="soundToggle" aria-label="تفعيل أو كتم الصوت" aria-pressed="true" title="الصوت">
+          <svg class="icon-sound-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg class="icon-sound-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="22" y1="9" x2="16" y2="15"/>
+            <line x1="16" y1="9" x2="22" y2="15"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Interactive Split Stage -->
+    <main class="stage-grid">
+      <!-- Column 1: Editorial Copy & Contextual Step Panel -->
+      <section class="panel-col">
+        <div class="hero-block">
+          <div class="grand-strip" id="grandStrip">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span class="grand-label">الجائزة الكبرى</span>
+            <span class="grand-sep" aria-hidden="true"></span>
+            <span class="grand-value">ريل احترافي مجاني</span>
+          </div>
+
+          <h1 class="hero-title" id="heroTitle">عجلة الحظ</h1>
+          <p class="hero-sub" id="heroSub">
+            تابع حساب شلة كروب على إنستغرام ودوّر العجلة لفرصة ربح خدمات تصوير ومحتوى وتسويق رقمي حصرية.
+          </p>
+        </div>
+
+        <!-- Minimalist 3-step indicator -->
+        <nav class="step-track" aria-label="خطوات المشاركة">
+          <div class="step-item is-active" data-step="1">
+            <span class="step-num" dir="ltr">01</span>
+            <span class="step-name">المتابعة</span>
+          </div>
+          <div class="step-line" aria-hidden="true"><span class="step-line-fill" id="stepFill1"></span></div>
+          <div class="step-item" data-step="2">
+            <span class="step-num" dir="ltr">02</span>
+            <span class="step-name">التدوير</span>
+          </div>
+          <div class="step-line" aria-hidden="true"><span class="step-line-fill" id="stepFill2"></span></div>
+          <div class="step-item" data-step="3">
+            <span class="step-num" dir="ltr">03</span>
+            <span class="step-name">الجائزة</span>
+          </div>
+        </nav>
+
+        <!-- Dynamic State Container -->
+        <div class="panels-viewport" id="panelsViewport">
+          <!-- STATE 1: Follow Gate -->
+          <div class="panel-card is-visible" id="gatePanel">
+            <form id="gateForm" novalidate>
+              <label class="field-label" for="igUsername">يوزر حسابك على إنستغرام</label>
+              <div class="input-shell" id="inputShell" dir="ltr">
+                <span class="at-prefix" aria-hidden="true">@</span>
+                <input
+                  type="text"
+                  id="igUsername"
+                  name="username"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  placeholder="username"
+                  maxlength="32"
+                />
+              </div>
+
+              <p class="field-feedback" id="gateError" role="alert" aria-live="polite"></p>
+
+              <button type="submit" class="btn-primary magnetic" id="followBtn">
+                <span class="btn-progress" id="followProgress" aria-hidden="true"></span>
+                <span class="btn-content">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect width="20" height="20" x="2" y="2" rx="5" ry="5"/>
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+                    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/>
+                  </svg>
+                  <span id="followBtnText">متابعة <bdi dir="ltr">@shillagroup.iq</bdi> وفتح العجلة</span>
+                </span>
+              </button>
+
+              <button type="button" class="btn-ghost-unlock" id="confirmFollowBtn" hidden>
+                أتممت المتابعة — افتح العجلة الآن
+              </button>
+            </form>
+
+            <div class="gate-footnote">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="16" x2="12" y2="12"/>
+                <line x1="12" y1="8" x2="12.01" y2="8"/>
+              </svg>
+              <span>تُلغى الجائزة تلقائياً في حال عدم متابعة حساب <bdi class="handle-ltr" dir="ltr">@shillagroup.iq</bdi></span>
+            </div>
+          </div>
+
+          <!-- STATE 2: Ready to Spin -->
+          <div class="panel-card" id="spinPanel" hidden>
+            <div class="verified-bar">
+              <div class="verified-user">
+                <span class="verified-badge" aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                </span>
+                <div class="verified-text">
+                  <span class="verified-label">الحساب المؤهل</span>
+                  <bdi class="verified-handle" id="verifiedHandle" dir="ltr">@username</bdi>
+                </div>
+              </div>
+              <button type="button" class="text-action" id="changeUserBtn">تغيير</button>
+            </div>
+
+            <button type="button" class="btn-primary btn-spin magnetic" id="spinBtn">
+              <span class="btn-content">
+                <svg class="spin-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+                  <path d="M21 3v5h-5"/>
+                </svg>
+                <span id="spinBtnText">دوّر العجلة الآن</span>
+              </span>
+            </button>
+
+            <p class="gesture-hint">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/>
+                <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/>
+                <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/>
+                <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+              </svg>
+              <span>تقدر أيضاً تسحب العجلة مباشرة وتدورها بإيدك</span>
+            </p>
+          </div>
+
+          <!-- STATE 3: 3D-Interactive Studio Prize Pass -->
+          <div class="panel-card panel-ticket-wrap" id="resultPanel" hidden>
+            <div class="prize-ticket" id="prizeTicket">
+              <div class="ticket-sheen" id="ticketSheen" aria-hidden="true"></div>
+
+              <div class="ticket-top">
+                <div class="ticket-brand">
+                  <span class="ticket-dot" aria-hidden="true"></span>
+                  <span dir="ltr">SHILLA PASS</span>
+                </div>
+                <span class="ticket-status" id="ticketStatus">مبروك الفوز</span>
+              </div>
+
+              <div class="ticket-body">
+                <div class="already-note" id="alreadyUsedNote" hidden>تم استخدام فرصتك مسبقاً</div>
+                <div class="prize-kicker" id="prizeKicker">جائزتك الحصرية</div>
+                <h2 class="prize-title" id="prizeTitle">—</h2>
+                <p class="prize-desc" id="prizeDesc">—</p>
+              </div>
+
+              <div class="ticket-divider" aria-hidden="true">
+                <span class="notch notch-start"></span>
+                <span class="dash-rule"></span>
+                <span class="notch notch-end"></span>
+              </div>
+
+              <div class="ticket-meta">
+                <div class="meta-cell">
+                  <span class="meta-label">حساب المشارك</span>
+                  <bdi class="meta-val" id="ticketUser" dir="ltr">@username</bdi>
+                </div>
+                <div class="meta-cell">
+                  <span class="meta-label">التاريخ</span>
+                  <span class="meta-val" id="ticketDate">—</span>
+                </div>
+              </div>
+
+              <div class="code-strip" id="codeStrip">
+                <div class="code-info">
+                  <span class="code-label">كود التفعيل</span>
+                  <bdi class="code-value" id="prizeCode" dir="ltr">SHL-0000</bdi>
+                </div>
+                <button type="button" class="btn-copy" id="copyCodeBtn">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                  </svg>
+                  <span id="copyCodeLabel">نسخ</span>
+                </button>
+              </div>
+
+              <div class="ticket-actions" id="ticketActions">
+                <a class="btn-primary btn-claim magnetic" id="claimIgBtn" href="https://www.instagram.com/shillagroup.iq/" target="_blank" rel="noopener noreferrer">
+                  <span class="btn-content">
+                    <span>تثبيت الجائزة عبر إنستغرام</span>
+                    <svg class="icon-flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <line x1="5" y1="12" x2="19" y2="12"/>
+                      <polyline points="12 5 19 12 12 19"/>
+                    </svg>
+                  </span>
+                </a>
+                <p class="screenshot-note" id="screenshotNote">خذ لقطة شاشة للبطاقة وأرسلها لحسابنا لتفعيل جائزتك.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Column 2: Interactive Precision Wheel Stage -->
+      <section class="wheel-col" aria-label="عجلة جوائز شلة كروب">
+        <div class="wheel-stage" id="wheelStage">
+          <!-- Subtle radial ambient ring -->
+          <div class="wheel-halo" id="wheelHalo" aria-hidden="true"></div>
+
+          <!-- Mechanical Top Pointer -->
+          <div class="wheel-pointer" id="wheelPointer" aria-hidden="true">
+            <svg width="34" height="44" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M17 42L4.5 14.5C2.8 10.7 5.6 6 9.8 6H24.2C28.4 6 31.2 10.7 29.5 14.5L17 42Z" fill="#1456FF" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="17" cy="14" r="3.5" fill="#FFFFFF"/>
+            </svg>
+          </div>
+
+          <!-- Precision SVG Wheel -->
+          <div class="wheel-frame" id="wheelFrame">
+            <svg class="wheel-svg" id="wheelSvg" viewBox="0 0 440 440" role="img" aria-label="عجلة الجوائز">
+              <defs>
+                <radialGradient id="wheelSheen" cx="50%" cy="30%" r="65%">
+                  <stop offset="0%" stop-color="rgba(255,255,255,0.08)" />
+                  <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+                </radialGradient>
+                <linearGradient id="cobaltSliceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#1E62FF" />
+                  <stop offset="100%" stop-color="#0A3EC2" />
+                </linearGradient>
+              </defs>
+
+              <!-- Outer architectural bezel & tick ring (stationary) -->
+              <circle cx="220" cy="220" r="214" fill="#090E1A" stroke="rgba(255,255,255,0.12)" stroke-width="1.5" />
+              <g id="outerTicks"></g>
+
+              <!-- Rotating rotor group -->
+              <g id="wheelRotor">
+                <g id="wheelSlices"></g>
+                <circle cx="220" cy="220" r="196" fill="url(#wheelSheen)" pointer-events="none" />
+                <g id="wheelPegs"></g>
+              </g>
+
+              <!-- Inner crisp hairline ring -->
+              <circle cx="220" cy="220" r="196" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" pointer-events="none" />
+            </svg>
+
+            <!-- Center Interactive Shilla Hub -->
+            <button type="button" class="wheel-hub" id="wheelHub" aria-label="تدوير العجلة">
+              <span class="hub-ring" aria-hidden="true"></span>
+              <span class="hub-core">
+                <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <circle cx="32" cy="32" r="31" fill="#1456FF" />
+                  <circle cx="18.5" cy="21.5" r="3.1" fill="#FFFFFF" />
+                  <circle cx="26.2" cy="21.5" r="3.1" fill="#FFFFFF" />
+                  <circle cx="33.9" cy="21.5" r="3.1" fill="#FFFFFF" />
+                  <path d="M46.2 15.8C41.4 24.8 33.4 33.0 16.8 38.8L20.1 46.0C26.7 43.7 32.1 40.9 36.1 37.8C33.8 44.5 34.8 51.0 40.2 54.2C44.4 56.6 49.5 55.4 52.8 52.2L48.4 47.0C46.7 48.6 44.4 49.0 42.9 47.9C40.5 46.1 41.2 41.1 44.1 34.9C46.4 29.8 49.4 24.5 52.1 19.7L46.2 15.8Z" fill="#FFFFFF" />
+                </svg>
+              </span>
+              <span class="hub-lock" id="hubLock" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Interactive Readout Pill -->
+        <div class="live-readout" id="liveReadout" aria-live="polite">
+          <span class="readout-tag" id="readoutTag">معاينة الجوائز</span>
+          <span class="readout-title" id="readoutTitle">ريل احترافي مجاني</span>
+          <span class="readout-sub" id="readoutSub">تصوير ومونتاج كامل لعملك أو صفحتك</span>
+        </div>
+
+        <!-- Quick Interactive Prize Dots -->
+        <div class="prize-dots" id="prizeDots" role="tablist" aria-label="استعراض الجوائز الست"></div>
+      </section>
+    </main>
+
+    <!-- Minimal Footer -->
+    <footer class="footer">
+      <span>© شلة كروب <bdi dir="ltr">SHILLA GROUP</bdi></span>
+      <span class="footer-sep" aria-hidden="true"></span>
+      <span>فرصة واحدة لكل حساب</span>
+    </footer>
+  </div>
+
+  <!-- Hidden Admin Modal (5 clicks on Brand Logo) -->
+  <div class="modal-backdrop" id="adminModal" hidden aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+      <div class="modal-head">
+        <div>
+          <h2 id="adminModalTitle">لوحة تحكم شلة كروب</h2>
+          <p class="modal-sub">توليد الباركود، روابط الفائزين السرية، وإعادة ضبط التجربة.</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeAdminBtn" aria-label="إغلاق">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Section 1: QR Generator -->
+        <div class="admin-block">
+          <label class="field-label" for="qrUrlInput">رابط الصفحة لتوليد الباركود (QR)</label>
+          <div class="admin-row">
+            <input type="url" class="admin-input" id="qrUrlInput" dir="ltr" placeholder="https://dagreatmeevo-svg.github.io/shilla-wheel/" />
+            <button type="button" class="btn-secondary" id="updateQrBtn">تحديث</button>
+          </div>
+          <div class="qr-box">
+            <img id="qrImage" alt="رمز QR لصفحة عجلة شلة كروب" width="164" height="164" />
+            <button type="button" class="btn-secondary" id="downloadQrBtn">تحميل الباركود PNG</button>
+          </div>
+        </div>
+
+        <!-- Section 2: Secret Winner Link -->
+        <div class="admin-block">
+          <label class="field-label" for="secretPrizeSelect">إنشاء رابط سري لفائز محدد</label>
+          <select class="admin-select" id="secretPrizeSelect"></select>
+          <div class="admin-row">
+            <input type="text" class="admin-input" id="secretLinkOutput" dir="ltr" readonly />
+            <button type="button" class="btn-secondary" id="copySecretBtn">نسخ</button>
+          </div>
+        </div>
+
+        <!-- Section 3: Reset Spin -->
+        <div class="admin-block admin-actions">
+          <button type="button" class="btn-danger" id="resetSpinBtn">إعادة ضبط فرصتي (للتجربة)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GSAP 3.12 -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/CustomEase.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
