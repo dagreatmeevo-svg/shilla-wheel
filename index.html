@@ -249,16 +249,16 @@
               </div>
 
               <div class="ticket-actions" id="ticketActions">
-                <a class="btn-primary btn-claim magnetic" id="claimIgBtn" href="https://www.instagram.com/shillagroup.iq/" target="_blank" rel="noopener noreferrer">
+                <a class="btn-primary btn-claim magnetic" id="claimIgBtn" href="https://ig.me/m/shillagroup.iq" target="_blank" rel="noopener noreferrer">
                   <span class="btn-content">
-                    <span>تثبيت الجائزة عبر إنستغرام</span>
+                    <span>إرسال الكود وتثبيت الجائزة عبر DM</span>
                     <svg class="icon-flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <line x1="5" y1="12" x2="19" y2="12"/>
                       <polyline points="12 5 19 12 12 19"/>
                     </svg>
                   </span>
                 </a>
-                <p class="screenshot-note" id="screenshotNote">خذ لقطة شاشة للبطاقة وأرسلها لحسابنا لتفعيل جائزتك.</p>
+                <p class="screenshot-note" id="screenshotNote">عند الضغط يتم نسخ رسالة التفعيل وفتح رسائل شلة كروب مباشرة — تأكد من متابعة الحساب لتثبيت الجائزة.</p>
               </div>
             </div>
           </div>
@@ -350,13 +350,16 @@
     </footer>
   </div>
 
+  <!-- Toast Notification -->
+  <div class="studio-toast" id="studioToast" role="status" aria-live="polite" hidden></div>
+
   <!-- Hidden Admin Modal (5 clicks on Brand Logo) -->
   <div class="modal-backdrop" id="adminModal" hidden aria-hidden="true">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
       <div class="modal-head">
         <div>
           <h2 id="adminModalTitle">لوحة تحكم شلة كروب</h2>
-          <p class="modal-sub">توليد الباركود، روابط الفائزين السرية، وإعادة ضبط التجربة.</p>
+          <p class="modal-sub">التحقق من أكواد الفائزين، الباركود، وروابط التحكم.</p>
         </div>
         <button type="button" class="icon-btn" id="closeAdminBtn" aria-label="إغلاق">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -366,33 +369,77 @@
         </button>
       </div>
 
+      <!-- Minimalist Admin Tabs -->
+      <div class="admin-tabs" role="tablist">
+        <button type="button" class="admin-tab is-active" data-tab="verify" role="tab" aria-selected="true">التحقق من فائز</button>
+        <button type="button" class="admin-tab" data-tab="links" role="tab" aria-selected="false">الباركود والروابط</button>
+        <button type="button" class="admin-tab" data-tab="tools" role="tab" aria-selected="false">الأدوات</button>
+      </div>
+
       <div class="modal-body">
-        <!-- Section 1: QR Generator -->
-        <div class="admin-block">
-          <label class="field-label" for="qrUrlInput">رابط الصفحة لتوليد الباركود (QR)</label>
-          <div class="admin-row">
-            <input type="url" class="admin-input" id="qrUrlInput" dir="ltr" placeholder="https://dagreatmeevo-svg.github.io/shilla-wheel/" />
-            <button type="button" class="btn-secondary" id="updateQrBtn">تحديث</button>
-          </div>
-          <div class="qr-box">
-            <img id="qrImage" alt="رمز QR لصفحة عجلة شلة كروب" width="164" height="164" />
-            <button type="button" class="btn-secondary" id="downloadQrBtn">تحميل الباركود PNG</button>
+        <!-- TAB 1: Anti-Fake Winner Code Verifier -->
+        <div class="admin-pane" data-pane="verify">
+          <div class="admin-block">
+            <label class="field-label" for="verifyUserInput">يوزر الفائز على إنستغرام</label>
+            <input type="text" class="admin-input" id="verifyUserInput" dir="ltr" placeholder="username" />
+
+            <label class="field-label" for="verifyCodeInput">كود التفعيل المرسل من الفائز</label>
+            <div class="admin-row">
+              <input type="text" class="admin-input" id="verifyCodeInput" dir="ltr" placeholder="SHL-7RK-9X4M" />
+              <button type="button" class="btn-secondary" id="runVerifyBtn">فحص</button>
+            </div>
+
+            <div class="verify-result" id="verifyResult" hidden></div>
           </div>
         </div>
 
-        <!-- Section 2: Secret Winner Link -->
-        <div class="admin-block">
-          <label class="field-label" for="secretPrizeSelect">إنشاء رابط سري لفائز محدد</label>
-          <select class="admin-select" id="secretPrizeSelect"></select>
-          <div class="admin-row">
-            <input type="text" class="admin-input" id="secretLinkOutput" dir="ltr" readonly />
-            <button type="button" class="btn-secondary" id="copySecretBtn">نسخ</button>
+        <!-- TAB 2: QR & Secret / ManyChat Links -->
+        <div class="admin-pane" data-pane="links" hidden>
+          <div class="admin-block">
+            <label class="field-label" for="qrUrlInput">رابط الصفحة لتوليد الباركود (QR)</label>
+            <div class="admin-row">
+              <input type="url" class="admin-input" id="qrUrlInput" dir="ltr" placeholder="https://dagreatmeevo-svg.github.io/shilla-wheel/" />
+              <button type="button" class="btn-secondary" id="updateQrBtn">تحديث</button>
+            </div>
+            <div class="qr-box">
+              <img id="qrImage" alt="رمز QR لصفحة عجلة شلة كروب" width="152" height="152" />
+              <button type="button" class="btn-secondary" id="downloadQrBtn">تحميل الباركود PNG</button>
+            </div>
+          </div>
+
+          <div class="admin-block">
+            <label class="field-label" for="secretPrizeSelect">إنشاء رابط سري لفائز محدد</label>
+            <select class="admin-select" id="secretPrizeSelect"></select>
+            <div class="admin-row">
+              <input type="text" class="admin-input" id="secretLinkOutput" dir="ltr" readonly />
+              <button type="button" class="btn-secondary" id="copySecretBtn">نسخ</button>
+            </div>
+          </div>
+
+          <div class="admin-block">
+            <label class="field-label" for="manychatLinkOutput">رابط ManyChat للتأكيد التلقائي للمتابعة</label>
+            <div class="admin-row">
+              <input type="text" class="admin-input" id="manychatLinkOutput" dir="ltr" readonly />
+              <button type="button" class="btn-secondary" id="copyManychatBtn">نسخ</button>
+            </div>
+            <p class="admin-hint">عند تفعيل شرط «يتابع الحساب» في ManyChat، أرسل هذا الرابط لفتح العجلة مباشرة للمتابعين المؤكدين فقط.</p>
           </div>
         </div>
 
-        <!-- Section 3: Reset Spin -->
-        <div class="admin-block admin-actions">
-          <button type="button" class="btn-danger" id="resetSpinBtn">إعادة ضبط فرصتي (للتجربة)</button>
+        <!-- TAB 3: Tools & Reset -->
+        <div class="admin-pane" data-pane="tools" hidden>
+          <div class="admin-block">
+            <label class="field-label" for="webhookUrlInput">رابط Webhook لحفظ كل المشاركات (اختياري — Google Sheets / Make)</label>
+            <div class="admin-row">
+              <input type="url" class="admin-input" id="webhookUrlInput" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" />
+              <button type="button" class="btn-secondary" id="saveWebhookBtn">حفظ</button>
+            </div>
+            <p class="admin-hint">عند الإضافة، يُرسل تلقائياً اليوزر والجائزة وكود التفعيل والوقت بعد كل دوران.</p>
+          </div>
+
+          <div class="admin-block admin-actions">
+            <button type="button" class="btn-danger" id="resetSpinBtn">إعادة ضبط فرصتي (للتجربة)</button>
+          </div>
         </div>
       </div>
     </div>

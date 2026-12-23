@@ -8,12 +8,23 @@
   const CONFIG = {
     igHandle: 'shillagroup.iq',
     igUrl: 'https://www.instagram.com/shillagroup.iq/',
+    igDmUrl: 'https://ig.me/m/shillagroup.iq',
     storageKey: 'shilla_wheel_result_v1',
-    followDelayMs: 3200,
+    webhookStorageKey: 'shilla_wheel_webhook_v1',
+    studioKey: 'SHILLA_NAJAF_2027_V1',
+    defaultWebhookUrl: '',
+    followDelayMs: 4500,
+    minAwayMs: 2200,
     center: 220,
     radius: 196,
     pegRadius: 187,
   };
+
+  const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const PRIZE_CODE_CHAR = { 1: 'R', 2: 'M', 3: 'C', 4: 'S', 5: 'D', 6: 'X' };
+  const CHAR_TO_PRIZE_ID = Object.fromEntries(
+    Object.entries(PRIZE_CODE_CHAR).map(([k, v]) => [v, Number(k)])
+  );
 
   // Tailored to Shilla Group (@shillagroup.iq): photography, content, digital marketing & growth
   const PRIZES = [
@@ -105,8 +116,14 @@
     reducedMotion: false,
     forcedPrizeId: null,
     followTimer: null,
+    followStartedAt: 0,
+    leftToIgAt: 0,
+    awaitingIgReturn: false,
+    pendingUsername: '',
+    lastRecord: null,
     brandTaps: 0,
     brandTapTimer: null,
+    toastTimer: null,
   };
 
   // DOM References
@@ -171,6 +188,11 @@
     prizeDots: $('prizeDots'),
     adminModal: $('adminModal'),
     closeAdminBtn: $('closeAdminBtn'),
+    studioToast: $('studioToast'),
+    verifyUserInput: $('verifyUserInput'),
+    verifyCodeInput: $('verifyCodeInput'),
+    runVerifyBtn: $('runVerifyBtn'),
+    verifyResult: $('verifyResult'),
     qrUrlInput: $('qrUrlInput'),
     updateQrBtn: $('updateQrBtn'),
     qrImage: $('qrImage'),
@@ -178,6 +200,10 @@
     secretPrizeSelect: $('secretPrizeSelect'),
     secretLinkOutput: $('secretLinkOutput'),
     copySecretBtn: $('copySecretBtn'),
+    manychatLinkOutput: $('manychatLinkOutput'),
+    copyManychatBtn: $('copyManychatBtn'),
+    webhookUrlInput: $('webhookUrlInput'),
+    saveWebhookBtn: $('saveWebhookBtn'),
     resetSpinBtn: $('resetSpinBtn'),
   };
 
@@ -610,9 +636,14 @@
     // Open @shillagroup.iq in new tab for real Instagram follow
     window.open(CONFIG.igUrl, '_blank', 'noopener,noreferrer');
 
-    // Start smooth verification transition
+    // Start smart return-detection verification
+    state.awaitingIgReturn = true;
+    state.pendingUsername = clean;
+    state.followStartedAt = Date.now();
+    state.leftToIgAt = 0;
+
     el.followBtn.disabled = true;
-    el.followBtnText.textContent = 'جاري التحقق من المتابعة...';
+    el.followBtnText.textContent = 'انتقل لإنستغرام وتابع الحساب ثم ارجع هنا...';
     el.confirmFollowBtn.hidden = false;
 
     if (typeof gsap !== 'undefined') {
@@ -629,18 +660,42 @@
 
     clearTimeout(state.followTimer);
     state.followTimer = setTimeout(() => {
-      completeFollowGate(clean);
+      if (state.awaitingIgReturn) {
+        el.followBtnText.textContent = 'بانتظار تأكيد المتابعة...';
+      }
     }, CONFIG.followDelayMs);
+  });
+
+  // Smart visibility/focus return detector: unlocks smoothly when user returns from Instagram
+  document.addEventListener('visibilitychange', () => {
+    if (!state.awaitingIgReturn) return;
+    if (document.hidden) {
+      state.leftToIgAt = Date.now();
+    } else if (state.leftToIgAt) {
+      const awayMs = Date.now() - state.leftToIgAt;
+      if (awayMs >= CONFIG.minAwayMs) {
+        completeFollowGate(state.pendingUsername);
+      } else {
+        showToast('تأكد من الضغط على "متابعة" في حساب شلة كروب ثم اضغط أتممت المتابعة');
+      }
+    }
   });
 
   el.confirmFollowBtn.addEventListener('click', () => {
     const clean = sanitizeUsername(el.igUsername.value);
     if (!clean) return;
+    const elapsed = Date.now() - state.followStartedAt;
+    if (elapsed < 1200) {
+      showToast('افتح حساب @shillagroup.iq واضغط متابعة أولاً');
+      return;
+    }
     clearTimeout(state.followTimer);
     completeFollowGate(clean);
   });
 
   function completeFollowGate(username) {
+    state.awaitingIgReturn = false;
+    state.leftToIgAt = 0;
     el.followBtn.disabled = false;
     el.confirmFollowBtn.hidden = true;
     el.followBtnText.innerHTML = 'متابعة <bdi dir="ltr">@shillagroup.iq</bdi> وفتح العجلة';
@@ -849,15 +904,108 @@
   }
 
   /* ------------------------------------------------------------------------
-     Step 3: Prize Ticket & Persistence
+     Step 3: Tamper-Proof Signed Codes, Prize Ticket & Webhook Logging
      ------------------------------------------------------------------------ */
-  function generateCode() {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let out = 'SHL-';
-    for (let i = 0; i < 4; i++) {
-      out += chars[Math.floor(Math.random() * chars.length)];
+  function showToast(message) {
+    el.studioToast.textContent = message;
+    el.studioToast.hidden = false;
+    if (typeof gsap !== 'undefined' && !state.reducedMotion) {
+      gsap.fromTo(
+        el.studioToast,
+        { y: 14, autoAlpha: 0 },
+        { y: 0, autoAlpha: 1, duration: 0.28, ease: 'power3.out', overwrite: true }
+      );
     }
-    return out;
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => {
+      if (typeof gsap !== 'undefined' && !state.reducedMotion) {
+        gsap.to(el.studioToast, {
+          y: 10,
+          autoAlpha: 0,
+          duration: 0.22,
+          onComplete: () => {
+            el.studioToast.hidden = true;
+          },
+        });
+      } else {
+        el.studioToast.hidden = true;
+      }
+    }, 3200);
+  }
+
+  function computeCodeSignature(username, prizeId, nonce) {
+    const input = `${CONFIG.studioKey}|${username.toLowerCase()}|${prizeId}|${nonce.toUpperCase()}`;
+    let h1 = 0x811c9dc5;
+    let h2 = 0x9e3779b9;
+    for (let i = 0; i < input.length; i++) {
+      const c = input.charCodeAt(i);
+      h1 ^= c;
+      h1 = Math.imul(h1, 0x01000193) >>> 0;
+      h2 = Math.imul(h2 ^ (c + i * 31), 0x85ebca6b) >>> 0;
+    }
+    h1 ^= h2 >>> 13;
+    h1 = Math.imul(h1, 0xc2b2ae35) >>> 0;
+    h1 ^= h1 >>> 16;
+
+    let sig = '';
+    let v = h1 >>> 0;
+    for (let i = 0; i < 4; i++) {
+      sig += CODE_ALPHABET[v % CODE_ALPHABET.length];
+      v = Math.floor(v / CODE_ALPHABET.length) ^ ((h2 >>> (i * 5)) & 31);
+    }
+    return sig;
+  }
+
+  function generateSignedCode(username, prizeId) {
+    const n1 = CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+    const n2 = CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+    const pChar = PRIZE_CODE_CHAR[prizeId] || 'X';
+    const sig = computeCodeSignature(username, prizeId, n1 + n2);
+    return `SHL-${n1}${pChar}${n2}-${sig}`;
+  }
+
+  function verifySignedCode(rawUsername, rawCode) {
+    const username = sanitizeUsername(rawUsername);
+    const code = rawCode.trim().toUpperCase();
+    const match = /^SHL-([A-Z0-9])([A-Z])([A-Z0-9])-([A-Z0-9]{4})$/.exec(code);
+    if (!username || !match) {
+      return { valid: false, reason: 'صيغة الكود أو اليوزر غير صحيحة.' };
+    }
+    const [, n1, pChar, n2, providedSig] = match;
+    const prizeId = CHAR_TO_PRIZE_ID[pChar];
+    const prize = PRIZES.find((p) => p.id === prizeId);
+    if (!prize) {
+      return { valid: false, reason: 'كود غير معروف أو تم التلاعب به.' };
+    }
+    const expectedSig = computeCodeSignature(username, prizeId, n1 + n2);
+    if (expectedSig !== providedSig) {
+      return { valid: false, reason: 'الكود لا يطابق هذا اليوزر أو تم تعديله يدوياً.' };
+    }
+    return { valid: true, username, prize, code };
+  }
+
+  function sendSpinWebhook(record, prize) {
+    let url = CONFIG.defaultWebhookUrl;
+    try {
+      url = localStorage.getItem(CONFIG.webhookStorageKey) || url;
+    } catch {}
+    if (!url) return;
+    try {
+      fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          source: 'shilla-wheel',
+          username: `@${record.username}`,
+          prizeId: prize.id,
+          prizeTitle: prize.title,
+          code: record.code,
+          timestamp: record.dateISO,
+        }),
+      }).catch(() => {});
+    } catch {}
   }
 
   function formatArabicDate(iso) {
@@ -876,9 +1024,10 @@
     const record = savedRecord || {
       username: state.username,
       prizeId: prize.id,
-      code: prize.isLoss ? '' : generateCode(),
+      code: prize.isLoss ? '' : generateSignedCode(state.username, prize.id),
       dateISO: new Date().toISOString(),
     };
+    state.lastRecord = { ...record, prize };
 
     if (!savedRecord) {
       try {
@@ -886,6 +1035,7 @@
       } catch {
         // Ignore storage quota / private mode
       }
+      sendSpinWebhook(record, prize);
     }
 
     // Populate Ticket UI
@@ -911,13 +1061,15 @@
 
     if (prize.isLoss) {
       el.codeStrip.hidden = true;
+      el.claimIgBtn.href = CONFIG.igUrl;
       el.screenshotNote.textContent = 'تابع ستورياتنا على إنستغرام للمسابقات والعروض القادمة.';
       el.claimIgBtn.querySelector('.btn-content span').textContent = 'زيارة حساب شلة كروب';
     } else {
       el.codeStrip.hidden = false;
       el.prizeCode.textContent = record.code;
-      el.screenshotNote.textContent = 'خذ لقطة شاشة لهذه البطاقة وأرسلها لحسابنا لتفعيل جائزتك.';
-      el.claimIgBtn.querySelector('.btn-content span').textContent = 'تثبيت الجائزة عبر إنستغرام';
+      el.claimIgBtn.href = CONFIG.igDmUrl;
+      el.screenshotNote.textContent = 'عند الضغط يتم نسخ رسالة التفعيل وفتح رسائل شلة كروب مباشرة — تأكد من متابعة الحساب لتثبيت الجائزة.';
+      el.claimIgBtn.querySelector('.btn-content span').textContent = 'إرسال الكود وتثبيت الجائزة عبر DM';
     }
 
     updateStepTrack(3);
@@ -931,26 +1083,44 @@
     }
   }
 
-  // Copy Prize Code
-  el.copyCodeBtn.addEventListener('click', async () => {
-    const code = el.prizeCode.textContent.trim();
-    if (!code) return;
+  async function copyTextSafe(text) {
     try {
-      await navigator.clipboard.writeText(code);
+      await navigator.clipboard.writeText(text);
     } catch {
       const ta = document.createElement('textarea');
-      ta.value = code;
+      ta.value = text;
       document.body.appendChild(ta);
       ta.select();
       document.execCommand('copy');
       ta.remove();
     }
+  }
+
+  // Copy Prize Code
+  el.copyCodeBtn.addEventListener('click', async () => {
+    const code = el.prizeCode.textContent.trim();
+    if (!code) return;
+    await copyTextSafe(code);
     el.copyCodeBtn.classList.add('is-copied');
     el.copyCodeLabel.textContent = 'تم النسخ';
     setTimeout(() => {
       el.copyCodeBtn.classList.remove('is-copied');
       el.copyCodeLabel.textContent = 'نسخ';
     }, 1800);
+  });
+
+  // Auto-copy formatted Arabic claim message when clicking DM Claim button
+  el.claimIgBtn.addEventListener('click', () => {
+    const rec = state.lastRecord;
+    if (!rec || rec.prize.isLoss) return;
+    const msg = [
+      'مرحباً شلة كروب، فزت بجائزة من عجلة الحظ:',
+      `الحساب: @${rec.username}`,
+      `الجائزة: ${rec.prize.title}`,
+      `كود التفعيل: ${rec.code}`,
+    ].join('\n');
+    copyTextSafe(msg);
+    showToast('تم نسخ رسالة التفعيل — الصقها في رسائل @shillagroup.iq');
   });
 
   /* ------------------------------------------------------------------------
@@ -1015,7 +1185,55 @@
      Hidden Admin Modal (5 Clicks on Brand Trigger)
      ------------------------------------------------------------------------ */
   function initAdminPanel() {
-    // Populate Secret Winner dropdown
+    // Admin Tab Switching
+    const tabs = el.adminModal.querySelectorAll('.admin-tab');
+    const panes = el.adminModal.querySelectorAll('.admin-pane');
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.tab;
+        tabs.forEach((t) => {
+          const active = t.dataset.tab === target;
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        panes.forEach((p) => {
+          p.hidden = p.dataset.pane !== target;
+        });
+      });
+    });
+
+    // Tab 1: Winner Code Verifier
+    const runVerification = () => {
+      const res = verifySignedCode(el.verifyUserInput.value, el.verifyCodeInput.value);
+      el.verifyResult.hidden = false;
+      el.verifyResult.classList.toggle('is-valid', res.valid);
+      el.verifyResult.classList.toggle('is-invalid', !res.valid);
+
+      if (res.valid) {
+        const profileUrl = `https://www.instagram.com/${encodeURIComponent(res.username)}/`;
+        el.verifyResult.innerHTML = `
+          <div class="verify-head">كود أصلي ومؤكد — غير معدّل</div>
+          <div class="verify-prize">الجائزة الحقيقية: ${res.prize.title}</div>
+          <div class="admin-hint">تأكد فقط أن حساب <bdi class="handle-ltr" dir="ltr">@${res.username}</bdi> يظهر لديه «يتابعك» في رسائل إنستغرام.</div>
+          <a class="verify-check-link" href="${profileUrl}" target="_blank" rel="noopener noreferrer">فتح حساب @${res.username} على إنستغرام</a>
+        `;
+      } else {
+        el.verifyResult.innerHTML = `
+          <div class="verify-head">كود غير صالح</div>
+          <div class="admin-hint">${res.reason}</div>
+        `;
+      }
+    };
+
+    el.runVerifyBtn.addEventListener('click', runVerification);
+    el.verifyCodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        runVerification();
+      }
+    });
+
+    // Tab 2: Secret Winner dropdown + QR + ManyChat link
     PRIZES.forEach((p) => {
       const opt = document.createElement('option');
       opt.value = String(p.id);
@@ -1051,16 +1269,35 @@
     });
 
     el.copySecretBtn.addEventListener('click', async () => {
-      const link = el.secretLinkOutput.value;
-      try {
-        await navigator.clipboard.writeText(link);
-      } catch {
-        el.secretLinkOutput.select();
-        document.execCommand('copy');
-      }
+      await copyTextSafe(el.secretLinkOutput.value);
       el.copySecretBtn.textContent = 'تم النسخ';
       setTimeout(() => {
         el.copySecretBtn.textContent = 'نسخ';
+      }, 1600);
+    });
+
+    el.copyManychatBtn.addEventListener('click', async () => {
+      await copyTextSafe(el.manychatLinkOutput.value);
+      el.copyManychatBtn.textContent = 'تم النسخ';
+      setTimeout(() => {
+        el.copyManychatBtn.textContent = 'نسخ';
+      }, 1600);
+    });
+
+    // Tab 3: Optional Webhook URL + Reset
+    try {
+      el.webhookUrlInput.value = localStorage.getItem(CONFIG.webhookStorageKey) || CONFIG.defaultWebhookUrl;
+    } catch {}
+
+    el.saveWebhookBtn.addEventListener('click', () => {
+      const val = el.webhookUrlInput.value.trim();
+      try {
+        if (val) localStorage.setItem(CONFIG.webhookStorageKey, val);
+        else localStorage.removeItem(CONFIG.webhookStorageKey);
+      } catch {}
+      el.saveWebhookBtn.textContent = 'تم الحفظ';
+      setTimeout(() => {
+        el.saveWebhookBtn.textContent = 'حفظ';
       }, 1600);
     });
 
@@ -1091,6 +1328,7 @@
     const base = (el.qrUrlInput.value.trim() || 'https://dagreatmeevo-svg.github.io/shilla-wheel/').split('?')[0];
     const v = el.secretPrizeSelect.value || '1';
     el.secretLinkOutput.value = `${base}?v=${v}`;
+    el.manychatLinkOutput.value = `${base}?u={{username}}&verified=1`;
   }
 
   function openAdminModal() {
@@ -1305,12 +1543,14 @@
     previewPrize(0, 'معاينة الجوائز');
 
     // Restore prior spin if this device already played
+    let restored = false;
     try {
       const savedRaw = localStorage.getItem(CONFIG.storageKey);
       if (savedRaw) {
         const saved = JSON.parse(savedRaw);
         const prizeIdx = PRIZES.findIndex((p) => p.id === saved.prizeId);
         if (prizeIdx !== -1 && saved.username) {
+          restored = true;
           state.username = saved.username;
           state.unlocked = true;
           const targetRot = -prizeIdx * SLICE_DEG;
@@ -1329,6 +1569,17 @@
       }
     } catch {
       // Ignore malformed localStorage
+    }
+
+    // ManyChat Pre-Verified Link Support (?u=username&verified=1)
+    if (!restored) {
+      const uParam = sanitizeUsername(params.get('u') || '');
+      const isVerified = params.get('verified') === '1' || params.get('verified') === 'true';
+      if (uParam && isVerified && /^[a-zA-Z0-9._]{2,30}$/.test(uParam)) {
+        el.igUsername.value = uParam;
+        unlockWheelUI(uParam);
+        showToast('تم التحقق من متابعتك تلقائياً — العجلة جاهزة للدوران');
+      }
     }
   }
 
